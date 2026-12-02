@@ -24,9 +24,34 @@ class Reactor(QWidget):
                 c=QColor(color); c.setAlpha(alpha); pen=QPen(c,w); pen.setCapStyle(Qt.PenCapStyle.RoundCap); p.setPen(pen); p.drawArc(QRectF(-r,-r,r*2,r*2),int(angle%360*16),span*16)
         g=QRadialGradient(-25,-35,145); g.setColorAt(0,QColor('#355b70')); g.setColorAt(.55,QColor('#132c40')); g.setColorAt(1,QColor('#08121e')); p.setBrush(g); p.setPen(QPen(color,2)); p.drawEllipse(QPointF(0,0),83,83)
         p.setBrush(Qt.BrushStyle.NoBrush); pen=QPen(color,6); pen.setCapStyle(Qt.PenCapStyle.RoundCap); p.setPen(pen); p.drawArc(QRectF(-25,-25,50,50),125*16,290*16); p.drawLine(QPointF(0,-35),QPointF(0,-5)); p.setFont(QFont('Segoe UI',10,QFont.Weight.DemiBold)); p.drawText(QRectF(-80,40,160,24),Qt.AlignmentFlag.AlignCenter,'DURDUR' if active else 'BAŞLAT')
+class TacticalHUD(QWidget):
+    def __init__(self,r):
+        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.r=r; self.data=[]; self.stamp=time.time(); self.resize(340,410); self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating); self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground); self.drag=None
+        screen=QApplication.primaryScreen().availableGeometry(); self.move(screen.right()-350,screen.top()+95)
+        self.timer=QTimer(self); self.timer.timeout.connect(self.update); self.timer.start(100)
+    def feed(self,data,now): self.data=list(data); self.stamp=now
+    def mousePressEvent(self,e): self.drag=e.globalPosition().toPoint()-self.pos()
+    def mouseMoveEvent(self,e):
+        if self.drag is not None: self.move(e.globalPosition().toPoint()-self.drag)
+    def mouseReleaseEvent(self,e): self.drag=None
+    def paintEvent(self,e):
+        p=QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setPen(QPen(QColor('#34596e'),1)); p.setBrush(QColor(10,20,32,245)); p.drawRoundedRect(QRectF(1,1,338,408),16,16)
+        def txt(x,y,w,h,t,c,size=10,bold=False,align=Qt.AlignmentFlag.AlignLeft):
+            p.setPen(QColor(c)); p.setFont(QFont('Segoe UI',size,QFont.Weight.DemiBold if bold else QFont.Weight.Normal)); p.drawText(QRectF(x,y,w,h),align|Qt.AlignmentFlag.AlignVCenter,t)
+        txt(16,10,300,24,'NEUTRON  /  TAKTİK','#70e4fa',13,True); txt(16,34,300,18,self.r.zone.get()+'  •  TAHMİNİ TAKİP','#8fa8bc',9)
+        for i in range(5):
+            y=61+i*64; p.setPen(QPen(QColor('#263c50'),1)); p.setBrush(QColor('#142235')); p.drawRoundedRect(QRectF(12,y,316,58),9,9)
+            if i>=len(self.data): txt(24,y,280,58,'Veri bekleniyor','#73899d'); continue
+            rem,k,x,yy,duration,name=self.data[i]; rem-=max(0,time.time()-self.stamp); sec=max(0,math.ceil(rem)); col='#ff657a' if 0<rem<=10 else '#ffc36b' if 0<rem<=60 else '#6ce4b6' if rem>0 else '#8298ad'
+            if 0<rem<=10 and int(time.time()*2)%2: p.setPen(QPen(QColor(col),1.5)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawRoundedRect(QRectF(12,y,316,58),9,9)
+            txt(23,y+4,190,20,f'#{k:02} '+name.replace('Karus ','').replace(' Knight',''),'#e0edf8',9,True); txt(23,y+25,170,18,f'X {x}  /  Y {yy}','#91a9bd',9)
+            txt(210,y+4,106,38,f'{sec//60:02}:{sec%60:02}',col,21,True,Qt.AlignmentFlag.AlignRight)
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor('#293c50')); p.drawRoundedRect(QRectF(23,y+48,293,4),2,2); p.setBrush(QColor(col)); p.drawRoundedRect(QRectF(23,y+48,293*min(1,max(0,rem/duration)),4),2,2)
+        txt(16,383,310,18,'F9 Gizle  •  F10 '+('Sessiz' if self.r.muted else 'Ses açık'),'#8fa8bc',9)
 class Window(QMainWindow):
     def __init__(self,r,root):
-        super().__init__(); self.r=r; self.root=root; self.setWindowTitle('NEUTRON • REBORN 27'); self.resize(1080,650); self.setMinimumSize(850,540); self.setWindowIcon(QIcon(str(Path(__file__).with_name('Neutron.ico')))); self.setStyleSheet(STYLE)
+        super().__init__(); self.r=r; self.root=root; self.hud=TacticalHUD(r); r.draw_hud=self.hud.feed; r.hud.withdraw(); self.hud.show(); self.setWindowTitle('NEUTRON • REBORN 28'); self.resize(1080,650); self.setMinimumSize(850,540); self.setWindowIcon(QIcon(str(Path(__file__).with_name('Neutron.ico')))); self.setStyleSheet(STYLE)
         base=QWidget(); self.setCentralWidget(base); outer=QHBoxLayout(base); outer.setContentsMargins(16,16,16,16); outer.setSpacing(18)
         side=QFrame(); side.setObjectName('panel'); side.setFixedWidth(190); sl=QVBoxLayout(side); sl.setContentsMargins(12,20,12,16); outer.addWidget(side); logo=QLabel('◉  NEUTRON'); logo.setStyleSheet('font-size:21px;font-weight:700;color:#59e0f6'); sl.addWidget(logo); sl.addWidget(QLabel('OVERDRIVE / REBORN')); sl.addSpacing(25)
         self.stack=QStackedWidget(); outer.addWidget(self.stack,1); self.nav=[]
@@ -34,7 +59,7 @@ class Window(QMainWindow):
             b=QPushButton(title); b.setCheckable(True); b.clicked.connect(lambda checked=False,i=i:self.page(i)); sl.addWidget(b); self.nav.append(b)
         for title,fn in [('Öğrenme merkezi',r.learning_center),('Analiz merkezi',r.analytics),('Güncellemeler',r.update_center),('HUD göster / gizle',r.toggle_hud),('Verileri aktar',r.export)]:
             b=QPushButton(title); b.clicked.connect(lambda checked=False,fn=fn:fn()); sl.addWidget(b)
-        sl.addStretch(); sl.addWidget(QLabel('CARNAC  /  USKO')); sl.addWidget(QLabel('v27.0.0 • Yerel motor'))
+        sl.addStretch(); sl.addWidget(QLabel('CARNAC  /  USKO')); sl.addWidget(QLabel('v28.0.0 • Yerel motor'))
         home=QWidget(); hl=QVBoxLayout(home); self.stack.addWidget(home); title=QLabel('Radar kontrol merkezi'); title.setStyleSheet('font-size:30px;font-weight:700'); hl.addWidget(title); self.status=QLabel('Sistem hazır'); self.status.setStyleSheet('color:#62dfbd;font-size:15px'); hl.addWidget(self.status); hl.addWidget(Reactor(r),1)
         metrics=QHBoxLayout(); self.metrics=[]
         for title in ['KAYITLI NOKTA','OCR TARAMASI','AKTİF SAYAÇ']:
@@ -58,6 +83,7 @@ class Window(QMainWindow):
     def pump(self):
         try: self.root.update()
         except engine.tk.TclError: QApplication.instance().quit(); return
+        self.r.hud.withdraw(); self.hud.setVisible(self.r.hud_visible)
         if time.monotonic()-self.last<.5:return
         self.last=time.monotonic(); r=self.r; self.status.setText(r.status.get()); self.notice.setText(r.update_notice.get() or 'F8 Tarama  •  F9 HUD  •  F10 Ses'); self.zone.setEnabled(not (r.worker and r.worker.is_alive())); ids=list(r.tree.get_children()); selected=r.tree.selection(); self.table.blockSignals(True); self.ids=ids; self.table.setRowCount(len(ids))
         for i,k in enumerate(ids):
@@ -66,6 +92,6 @@ class Window(QMainWindow):
         self.table.blockSignals(False); z=r.zone.get(); count=r.db.execute('SELECT count(*) FROM scans WHERE zone=?',(z,)).fetchone()[0]; active=r.db.execute('SELECT count(*) FROM timers JOIN points ON points.id=timers.point WHERE zone=? AND death+duration>?',(z,time.time())).fetchone()[0]
         for label,v in zip(self.metrics,[len(ids),count,active]):label.setText(str(v))
     def closeEvent(self,e):
-        self.tick.stop(); self.r.close(); e.accept()
+        self.tick.stop(); self.hud.close(); self.r.close(); e.accept()
 if __name__=='__main__':
     app=QApplication(sys.argv); root=engine.tk.Tk(); root.withdraw(); r=engine.Radar(root); root.withdraw(); root.after_cancel(r.animation_job); r.animation_job=root.after(86400000,lambda:None); w=Window(r,root); w.show(); sys.exit(app.exec())

@@ -87,13 +87,13 @@ BG='#091321'; GOLD='#49dfff'; GREEN='#65d9aa'
 UPDATE_SCRIPT="$ErrorActionPreference='Stop'\nGet-ChildItem Env: | Where-Object { $_.Name -like '_PYI_*' -or $_.Name -eq '_MEIPASS2' } | ForEach-Object { Remove-Item -LiteralPath ('Env:' + $_.Name) }\n$env:PYINSTALLER_RESET_ENVIRONMENT='1'\n$d=$env:NEUTRON_UPDATE_DIR; $exe=$env:NEUTRON_UPDATE_EXE; $base=Split-Path -Parent $exe\n$log=Join-Path $base 'neutron_update.log'; $new=Join-Path $d 'new.exe'; $bak=Join-Path $d 'previous.exe'; $changed=$false\ntry {\n  Wait-Process -Id ([int]$env:NEUTRON_UPDATE_PID) -Timeout 60 -ErrorAction SilentlyContinue\n  if ((Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash -ne $env:NEUTRON_UPDATE_HASH) {throw 'Hash mismatch'}\n  $copied=$false\n  for($i=0;$i -lt 60;$i++){try {Copy-Item -LiteralPath $exe -Destination $bak -Force; $f=[IO.File]::Open($exe,'Open','ReadWrite','None'); $f.Close(); $copied=$true; break} catch {Start-Sleep -Seconds 1}}\n  if(!$copied){throw 'EXE still locked'}\n  foreach($name in @('neutron_learning_v14.sqlite3','neutron_learning_v14.sqlite3-wal','neutron_learning_v14.sqlite3-shm')) { $p=Join-Path $base $name; if(Test-Path -LiteralPath $p){Copy-Item -LiteralPath $p -Destination (Join-Path $d $name)} }\n  [IO.File]::Replace($new,$exe,(Join-Path $d 'replace-backup.exe')); $changed=$true\n  Start-Process -FilePath $exe -WorkingDirectory $base\n  Add-Content -LiteralPath $log -Value 'Update installed; backup retained.'\n} catch {\n  Add-Content -LiteralPath $log -Value $_.ToString()\n  if($changed -and (Test-Path -LiteralPath $bak)){Copy-Item -LiteralPath $bak -Destination $exe -Force}\n  try {Start-Process -FilePath $exe -WorkingDirectory $base} catch {Add-Content -LiteralPath $log -Value $_.ToString()}\n}\n"
 class Radar:
     def __init__(self,root):
-        self.root=root; root.title('Neutron Intelligence OVERDRIVE V27'); root.geometry('850x740'); root.configure(bg=BG)
+        self.root=root; root.title('Neutron Intelligence OVERDRIVE V28'); root.geometry('850x740'); root.configure(bg=BG)
         self.db=sqlite3.connect(BASE/'neutron_learning_v14.sqlite3')
         self.db.executescript('CREATE TABLE IF NOT EXISTS scans (ts REAL, session TEXT, zone TEXT, name TEXT, x INTEGER,y INTEGER,bar REAL,raw TEXT,coordraw TEXT,chat TEXT); CREATE TABLE IF NOT EXISTS events(ts REAL, session TEXT,zone TEXT,point INTEGER,kind TEXT,detail TEXT); CREATE TABLE IF NOT EXISTS points(id INTEGER PRIMARY KEY,zone TEXT,name TEXT,x INTEGER,y INTEGER); CREATE TABLE IF NOT EXISTS samples(point INTEGER,ts REAL,seconds REAL); CREATE TABLE IF NOT EXISTS timers(point INTEGER PRIMARY KEY,death REAL,duration REAL);')
         self.muted=False; self.voice_proc=None; self.voice=queue.Queue(maxsize=64); threading.Thread(target=self.speak,daemon=True).start(); self.q=queue.Queue(); self.map_hits=[]; self.last_rows=None; self.refresh_at=0; self.stop=threading.Event(); self.worker=None; self.session=''; self.zone=tk.StringVar(value='GG SLOT'); self.status=tk.StringVar(value='Hazır • F8'); self.last={}; self.alerted=set(); self.down=False
         root.overrideredirect(False); root.geometry(f'{min(1050,root.winfo_screenwidth()-60)}x{min(650,root.winfo_screenheight()-100)}+30+20'); root.minsize(780,540); root.configure(highlightbackground='#285d78',highlightthickness=1)
         top=tk.Frame(root,bg='#060c16',height=40); top.pack(fill='x'); top.pack_propagate(False)
-        title=tk.Label(top,text='  NEUTRON   /   OVERDRIVE 27',bg='#060c16',fg='#eeeeee',font=('Segoe UI',12,'bold')); title.pack(side='left')
+        title=tk.Label(top,text='  NEUTRON   /   OVERDRIVE 28',bg='#060c16',fg='#eeeeee',font=('Segoe UI',12,'bold')); title.pack(side='left')
         def start_drag(e): self.main_drag=(e.x_root-root.winfo_x(),e.y_root-root.winfo_y())
         def move_drag(e): root.geometry(f'+{e.x_root-self.main_drag[0]}+{e.y_root-self.main_drag[1]}')
         for w in (top,title): w.bind('<Button-1>',start_drag); w.bind('<B1-Motion>',move_drag)
@@ -116,7 +116,7 @@ class Radar:
         button(side,'Öğrenme merkezi',self.learning_center).pack(fill='x',padx=8,pady=2)
         button(side,'Analiz merkezi',self.analytics).pack(fill='x',padx=8,pady=2)
         button(side,'Verileri aktar',self.export).pack(fill='x',padx=8,pady=2)
-        tk.Label(side,text='CARNAC\nOVERDRIVE 27',bg='#060c16',fg='#777b85',font=('Segoe UI',10)).pack(side='bottom',pady=20)
+        tk.Label(side,text='CARNAC\nOVERDRIVE 28',bg='#060c16',fg='#777b85',font=('Segoe UI',10)).pack(side='bottom',pady=20)
         home=pages['radar']; tk.Label(home,text='RADAR KONTROL MERKEZİ',bg=BG,fg='white',font=('Segoe UI',19,'bold')).pack(anchor='w')
         tk.Label(home,textvariable=self.status,bg=BG,fg=GREEN).pack(pady=8)
         dial=tk.Canvas(home,width=640,height=400,bg=BG,highlightthickness=0); dial.pack(fill='both',expand=True)
@@ -249,7 +249,7 @@ class Radar:
         repo='https://github.com/yalcinh795-tech/Neutron-Overdrive'
         win=tk.Toplevel(self.root); win.title('NEUTRON UPDATE CENTER'); win.geometry('490x340'); win.configure(bg=BG)
         tk.Label(win,text='UPDATE CENTER',font=('Segoe UI',22,'bold'),fg=GOLD,bg=BG).pack(pady=18)
-        tk.Label(win,text='Yüklü sürüm: v27.0.0',fg='white',bg=BG).pack()
+        tk.Label(win,text='Yüklü sürüm: v28.0.0',fg='white',bg=BG).pack()
         status=tk.StringVar(value='GitHub kontrol ediliyor...'); tk.Label(win,textvariable=status,fg=GREEN,bg=BG,wraplength=440).pack(pady=18)
         progress=ttk.Progressbar(win,length=380,maximum=100); progress.pack(pady=8)
         result=queue.Queue(); state={'busy':False}
@@ -260,7 +260,7 @@ class Radar:
                 tag=data['tag_name']; m=re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)',tag)
                 if not m: raise ValueError('Geçersiz sürüm etiketi')
                 asset=next((a for a in data.get('assets',[]) if a['name']=='Neutron-Overdrive.exe'),None)
-                result.put(('check',(tag,tuple(map(int,m.groups()))>(27,0,0),asset)))
+                result.put(('check',(tag,tuple(map(int,m.groups()))>(28,0,0),asset)))
             except urllib.error.HTTPError as e: result.put(('error','Henüz yayımlanmış sürüm yok.' if e.code==404 else f'GitHub hatası: {e.code}'))
             except Exception as e: result.put(('error',str(e)))
         def download(asset,tag):
@@ -623,7 +623,7 @@ class Radar:
                 req=urllib.request.Request('https://api.github.com/repos/yalcinh795-tech/Neutron-Overdrive/releases/latest',headers={'User-Agent':'Neutron-Overdrive'})
                 with urllib.request.urlopen(req,timeout=8) as response: data=json.load(response)
                 m=re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)',data['tag_name'])
-                if m and tuple(map(int,m.groups()))>(27,0,0): self.q.put(('update_notice','Yeni sürüm: '+data['tag_name']))
+                if m and tuple(map(int,m.groups()))>(28,0,0): self.q.put(('update_notice','Yeni sürüm: '+data['tag_name']))
             except Exception: pass
         threading.Thread(target=worker,daemon=True).start()
     def poll(self):
